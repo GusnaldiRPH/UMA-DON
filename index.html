@@ -19,8 +19,12 @@ body{
     repeating-linear-gradient(90deg,#33200f 0 44px,#3a2513 44px 88px);
   background-attachment:fixed;
 }
+.shell{
+  max-width:1180px;margin:auto;display:grid;
+  grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start;
+}
 main{
-  max-width:900px;margin:auto;position:relative;
+  min-width:0;position:relative;
   padding:22px 24px 26px;border-radius:18px;
   background:linear-gradient(180deg,var(--wheat),var(--wheat-2));
   border:1px solid #c9ad7a;
@@ -37,6 +41,63 @@ h1{
   border-bottom:3px double var(--line);
 }
 h1 small{display:block;margin-top:4px;font-size:12px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:#8a6a3f;font-family:system-ui,sans-serif}
+.best{
+  position:relative;padding:18px 14px 14px;border-radius:18px;
+  background:linear-gradient(180deg,#fff8e6,#f1e0b8);
+  border:1px solid #c9ad7a;
+  box-shadow:0 18px 34px rgba(0,0,0,.3),inset 0 0 0 5px rgba(255,255,255,.38);
+}
+.best::before{
+  content:"";position:absolute;inset:8px;pointer-events:none;
+  border:1px dashed rgba(122,74,35,.32);border-radius:12px;
+}
+.best-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.best-head h2{
+  display:flex;align-items:center;gap:8px;margin:0;
+  font-family:"Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  font-size:16px;color:var(--broth-dark);
+}
+.best-head h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--lantern);box-shadow:0 0 0 3px rgba(178,58,43,.15)}
+.best-head span{
+  padding:3px 8px;border-radius:999px;background:#fff7e4;border:1px solid #e0cc9e;
+  font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#8a6a3f;
+}
+.best-list{position:relative;display:grid;gap:10px}
+.best-card{
+  display:grid;grid-template-columns:32px 56px minmax(0,1fr);align-items:center;gap:9px;
+  padding:9px;border-radius:12px;background:#fffdf6;border:1px solid #e0cc9e;
+  box-shadow:0 3px 8px rgba(74,44,20,.08);
+}
+.best-card.r1{
+  background:linear-gradient(135deg,#fff3cd,#ffe0a3);border-color:#c9822b;
+  box-shadow:0 7px 18px rgba(178,58,43,.2);transform:translateY(-1px);
+}
+.best-rank{
+  display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;
+  background:#efe0bd;color:#7a5a34;font-weight:800;font-size:13px;
+}
+.best-card.r1 .best-rank{background:var(--lantern);color:#fff7e4;box-shadow:0 0 0 3px rgba(178,58,43,.16)}
+.best-card.r2 .best-rank{background:var(--broth);color:#fff7e4}
+.best-avatar{
+  width:56px;height:56px;border-radius:50%;overflow:hidden;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:#efe0bd;border:2px solid #e0cc9e;
+}
+.best-card.r1 .best-avatar{width:62px;height:62px;border-color:#c9822b}
+.best-img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.best-ph{font-weight:800;font-size:18px;letter-spacing:.5px;color:var(--broth-dark)}
+.best-copy{min-width:0}
+.best-name{
+  display:block;font-size:13px;line-height:1.25;color:var(--broth-dark);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.best-gain{display:block;margin-top:3px;font-size:11px;font-weight:700;color:var(--nori);letter-spacing:.2px}
+.best-note{position:relative;margin:10px 2px 0;font-size:10px;line-height:1.35;color:#8a6a3f}
+.best-empty{margin:0;padding:18px 10px;text-align:center;font-size:12px;color:#a98a58;border:1px dashed #e0cc9e;border-radius:10px}
+@media (max-width:1080px){
+  .shell{max-width:900px;grid-template-columns:minmax(0,1fr)}
+  .best{order:-1}
+}
 input,select,button{
   padding:9px 11px;border-radius:10px;font:inherit;
   border:1px solid var(--line);background:#fffaf0;color:var(--ink);
@@ -122,6 +183,15 @@ footer,main>p{color:#8a6a3f}
 </style>
 </head>
 <body>
+<div class="shell">
+<aside class="best" aria-labelledby="bestTitle">
+  <div class="best-head">
+    <h2 id="bestTitle">Best Three</h2>
+    <span id="bestPeriod">Bulan ini</span>
+  </div>
+  <div class="best-list" id="bestList"><p class="best-empty">Memuat data...</p></div>
+  <p class="best-note" id="bestNote" hidden>Foto profil saat ini. Riwayat kostum tidak tersedia.</p>
+</aside>
 <main>
 <h1>🍜 Uma Don Udon House<small>Fan Tracker &middot; Dapur Mi Uma Don</small></h1>
 <div class="row">
@@ -153,6 +223,7 @@ footer,main>p{color:#8a6a3f}
 </tr></thead><tbody id="body"></tbody></table></div>
 <p><small>Sumber data: uma.moe. Tracker tidak resmi &mdash; disajikan hangat seperti semangkuk udon.</small></p>
 </main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('id-ID');
@@ -171,6 +242,11 @@ const DAILY_TARGET = 3000000;
 let rows = [], circle = null, sortKey = 'gain', dir = -1, request = 0;
 let progression = { labels: [], club: [], members: [] };
 let selectedMemberId = null;
+const PROFILE_TTL = 10 * 60e3;
+const PROFILE_FAIL_TTL = 60e3;
+const PORTRAIT_BASE = 'https://assets.uma.moe/en/art/umas';
+const profileCache = new Map();
+let bestToken = 0;
 
 $('targetQuota').textContent = fmt(DAILY_TARGET);
 
@@ -326,6 +402,96 @@ function renderCharts(){
     : '';
 }
 
+function nameInitials(name){
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  const clean = s => Array.from(String(s).replace(/[^\p{L}\p{N}]/gu, ''));
+  const letters = parts.length > 1
+    ? parts.slice(0, 2).map(p => clean(p)[0] || '').join('')
+    : clean(parts[0] || '').slice(0, 2).join('');
+  return (letters || '?').toUpperCase();
+}
+
+function cachedProfile(id){
+  const hit = profileCache.get(String(id));
+  if (!hit) return null;
+  const ttl = hit.value ? PROFILE_TTL : PROFILE_FAIL_TTL;
+  return Date.now() - hit.at <= ttl ? hit : null;
+}
+
+async function fetchProfile(id){
+  const key = String(id);
+  try {
+    const res = await fetch(`/api/profile?viewer_id=${encodeURIComponent(key)}`, {
+      headers: { Accept: 'application/json' }
+    });
+    let data = null;
+    try { data = await res.json(); } catch {}
+    const value = res.ok && data && data.leader_chara_dress_id != null
+      ? { name: data.trainer_name ?? null, dressId: data.leader_chara_dress_id }
+      : null;
+    profileCache.set(key, { at: Date.now(), value });
+    return value;
+  } catch {
+    profileCache.set(key, { at: Date.now(), value: null });
+    return null;
+  }
+}
+
+function bestImgError(img){
+  const box = img && img.parentNode;
+  if (!box) return;
+  const text = img.getAttribute('data-initials') || '?';
+  box.innerHTML = `<span class="best-ph">${esc(text)}</span>`;
+}
+
+function topThree(){
+  const offset = Number($('period').value);
+  const list = (offset === 0 ? rows.filter(r => !r.off) : rows).slice();
+  list.sort((a, b) => b.gain - a.gain || a.name.localeCompare(b.name, 'id'));
+  return list.slice(0, 3);
+}
+
+function bestCard(r, rank){
+  const hit = cachedProfile(r.id);
+  const profile = hit ? hit.value : null;
+  const initials = esc(nameInitials(r.name));
+  const dress = profile && profile.dressId != null && /^\d+$/.test(String(profile.dressId))
+    ? String(profile.dressId)
+    : null;
+  const avatar = dress
+    ? `<img class="best-img" src="${esc(`${PORTRAIT_BASE}/${dress}/portrait.webp`)}" alt="" loading="lazy" decoding="async" data-initials="${initials}" onerror="bestImgError(this)">`
+    : `<span class="best-ph">${initials}</span>`;
+  return `<article class="best-card r${rank}">
+    <span class="best-rank" aria-label="Peringkat ${rank}">${rank}</span>
+    <span class="best-avatar">${avatar}</span>
+    <span class="best-copy">
+      <b class="best-name" title="${esc(r.name)}">${esc(r.name)}</b>
+      <span class="best-gain">+${fmt(r.gain)} fan</span>
+    </span>
+  </article>`;
+}
+
+async function renderBest(){
+  const token = ++bestToken;
+  const offset = Number($('period').value);
+  const top = topThree();
+  $('bestPeriod').textContent = offset === 0 ? 'Bulan ini' : 'Bulan lalu';
+  $('bestNote').hidden = offset !== 1;
+  if (!top.length) {
+    $('bestList').innerHTML = '<p class="best-empty">Belum ada data.</p>';
+    return;
+  }
+  const paint = () => {
+    if (token !== bestToken) return;
+    $('bestList').innerHTML = top.map((r, i) => bestCard(r, i + 1)).join('');
+  };
+  paint();
+  const missing = top.filter(r => !cachedProfile(r.id));
+  if (!missing.length) return;
+  await Promise.all(missing.map(r => fetchProfile(r.id)));
+  paint();
+}
+
 function view(){
   const q = DAILY_TARGET;
   rows.forEach(r => r.diff = q && !r.off ? r.gain - q * r.days : null);
@@ -381,6 +547,7 @@ async function load(){
   }
   view();
   renderCharts();
+  renderBest();
 }
 
 $('load').onclick = load;
