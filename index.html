@@ -94,6 +94,13 @@ h1 small{display:block;margin-top:4px;font-size:12px;font-weight:400;letter-spac
 .best-gain{display:block;margin-top:3px;font-size:11px;font-weight:700;color:var(--nori);letter-spacing:.2px}
 .best-note{position:relative;margin:10px 2px 0;font-size:10px;line-height:1.35;color:#8a6a3f}
 .best-empty{margin:0;padding:18px 10px;text-align:center;font-size:12px;color:#a98a58;border:1px dashed #e0cc9e;border-radius:10px}
+.club-card{position:relative;display:grid;gap:10px;justify-items:center;margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed rgba(122,74,35,.28)}
+.club-logo{display:block;width:min(190px,100%);height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:50%;border:3px solid #c9ad7a;background:#fffaf0;box-shadow:0 10px 24px rgba(74,44,20,.25)}
+.club-desc{margin:0;font-size:11px;line-height:1.45;color:#7a5a34;text-align:center;overflow-wrap:anywhere;white-space:pre-line}
+.club-roles{display:grid;gap:6px;width:100%;margin:0}
+.club-role{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.45);border:1px solid rgba(201,173,122,.55)}
+.club-role span{flex:none;font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#8a6a3f}
+.club-role b{min-width:0;font-size:11px;font-weight:700;color:var(--broth-dark);text-align:right;overflow-wrap:anywhere}
 @media (max-width:1080px){
   .shell{max-width:900px;grid-template-columns:minmax(0,1fr)}
   .best{order:-1}
@@ -185,6 +192,14 @@ footer,main>p{color:#8a6a3f}
 <body>
 <div class="shell">
 <aside class="best" aria-labelledby="bestTitle">
+  <div class="club-card">
+    <img class="club-logo" src="uma-don-logo.png" alt="Logo Uma Don" width="190" height="188" loading="eager" decoding="async">
+    <p class="club-desc" id="clubDesc">Memuat deskripsi...</p>
+    <div class="club-roles">
+      <div class="club-role"><span>Leader</span><b id="clubLeader">–</b></div>
+      <div class="club-role"><span>Officer</span><b id="clubOfficer">–</b></div>
+    </div>
+  </div>
   <div class="best-head">
     <h2 id="bestTitle">Best Three</h2>
     <span id="bestPeriod">Bulan ini</span>
@@ -246,6 +261,7 @@ const PROFILE_TTL = 10 * 60e3;
 const PROFILE_FAIL_TTL = 60e3;
 const PORTRAIT_BASE = 'https://assets.uma.moe/en/art/umas';
 const profileCache = new Map();
+const CLUB_OFFICERS = [];
 let bestToken = 0;
 
 $('targetQuota').textContent = fmt(DAILY_TARGET);
@@ -402,6 +418,19 @@ function renderCharts(){
     : '';
 }
 
+function renderClubInfo(){
+  const c = circle;
+  $('clubDesc').textContent = c && c.comment ? c.comment : 'Deskripsi belum tersedia.';
+  $('clubLeader').textContent = c ? (c.leader_name || String(c.leader_viewer_id || '–')) : '–';
+  const source = c && Array.isArray(c.officers) ? c.officers
+    : c && Array.isArray(c.officer_names) ? c.officer_names
+    : CLUB_OFFICERS;
+  const officers = source.map(o => typeof o === 'string' ? o : (o && (o.name || o.trainer_name))).filter(Boolean);
+  const el = $('clubOfficer');
+  el.textContent = officers.length ? officers.join(', ') : '—';
+  el.title = officers.length ? '' : 'API uma.moe belum menyediakan data officer.';
+}
+
 function nameInitials(name){
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   const clean = s => Array.from(String(s).replace(/[^\p{L}\p{N}]/gu, ''));
@@ -534,6 +563,7 @@ async function load(){
     if (mine !== request) return;
     if (!isUmaDon(data.circle.name)) throw new Error(`Circle ini milik "${data.circle.name}", bukan Uma Don.`);
     circle = data.circle;
+    renderClubInfo();
     rows = parse(data.members || []);
     const cap = chartCap(data.members || [], d, lastClosed, offset);
     progression = computeProgression(data.members || [], cap);
@@ -542,6 +572,7 @@ async function load(){
   } catch (e) {
     if (mine !== request) return;
     rows = []; circle = null;
+    renderClubInfo();
     progression = { labels: [], club: [], members: [] };
     $('msg').textContent = 'Gagal memuat data: ' + (e.message || 'terjadi kesalahan.') + ' Coba lagi beberapa saat lagi.';
   }
