@@ -84,7 +84,16 @@ td:nth-child(2),th:nth-child(2){text-align:left;font-weight:600}
 }
 .chart h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--lantern);box-shadow:0 0 0 3px rgba(178,58,43,.15)}
 .chart .hint{margin:4px 0 10px;font-size:12px;color:#8a6a3f}
+.chart-box{position:relative}
 .chart-box svg{display:block;width:100%;height:auto}
+.chart-box .hit{cursor:pointer}
+.chart-tip{
+  position:absolute;z-index:5;pointer-events:none;white-space:nowrap;
+  padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.35;
+  color:#fff7e4;background:#41260f;box-shadow:0 8px 18px rgba(0,0,0,.28);
+  transform:translate(-50%,-130%);opacity:0;transition:opacity .08s;
+}
+.chart-tip.show{opacity:1}
 .empty{margin:0;padding:26px;text-align:center;color:#a98a58;font-size:13px;border:1px dashed #e0cc9e;border-radius:10px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:#6b5233}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -110,12 +119,12 @@ footer,main>p{color:#8a6a3f}
 <div class="charts">
   <section class="chart">
     <h2>Progres Bulanan Kedai</h2>
-    <p class="hint">Pertambahan fan kedai per tanggal, dihitung dari awal bulan.</p>
+    <p class="hint">Pertambahan fan kedai per tanggal, dihitung dari awal bulan. Arahkan kursor ke titik untuk detail.</p>
     <div class="chart-box" id="clubChart"></div>
   </section>
   <section class="chart">
     <h2>Progres Bulanan Anggota</h2>
-    <p class="hint">Pertambahan fan semua anggota per tanggal pada bulan berjalan.</p>
+    <p class="hint">Pertambahan fan semua anggota per tanggal pada bulan berjalan. Arahkan kursor ke titik untuk detail.</p>
     <div class="chart-box" id="memberChart"></div>
     <div class="legend" id="memberLegend"></div>
   </section>
@@ -146,10 +155,11 @@ const fmtShort = n => {
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const isUmaDon = n => String(n).normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'') === 'umadon';
 const PALETTE = ['#b23a2b','#2f5d3a','#c9822b','#3f6ea3','#8a4f9e','#5a8f3d','#c0642b','#4a7d7a'];
+const DEFAULT_QUOTA = 3000000;
 let rows = [], circle = null, sortKey = 'gain', dir = -1, request = 0;
 let progression = { labels: [], club: [], members: [] };
 
-['quota'].forEach(id => $(id).value = store.get('umadon.' + id));
+$('quota').value = store.get('umadon.quota') || String(DEFAULT_QUOTA);
 
 function parse(members){
   const list = members.map(m => {
@@ -213,7 +223,8 @@ function computeProgression(members, cap){
   return { labels: Array.from({ length: cap }, (_, i) => i + 1), club, members: seriesMembers };
 }
 
-function renderLineChart(box, series, labels, { area = false } = {}){
+function renderLineChart(box, series, labels, opts = {}){
+  const { area = false, showName = false } = opts;
   const n = Math.max(0, ...series.map(s => s.values.length));
   const all = series.flatMap(s => s.values).filter(v => typeof v === 'number');
   if (!n || !all.length) { box.innerHTML = '<p class="empty">Belum ada data untuk digambar.</p>'; return; }
@@ -248,26 +259,47 @@ function renderLineChart(box, series, labels, { area = false } = {}){
   }
   const weight = series.length > 12 ? 1.3 : series.length > 6 ? 1.8 : 2.4;
   series.forEach(s => {
-    svg += `<path d="${linePath(s)}" fill="none" stroke="${s.color}" stroke-width="${weight}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    svg += `<path d="${linePath(s)}" fill="none" stroke="${s.color}" stroke-width="${weight}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
     const lx = x(s.values.length - 1), ly = y(s.values[s.values.length - 1]);
-    svg += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${series.length > 12 ? 2.2 : 3.2}" fill="${s.color}" stroke="#fffdf6" stroke-width="1.5"/>`;
+    svg += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${series.length > 12 ? 2.2 : 3.2}" fill="${s.color}" stroke="#fffdf6" stroke-width="1.5" pointer-events="none"/>`;
+    s.values.forEach((v, i) => {
+      const text = `${showName ? s.name + ' · ' : ''}Tgl ${labels[i] ?? i + 1} · +${fmt(v)} fan`;
+      svg += `<circle class="hit" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="9" fill="transparent" pointer-events="all" data-tip="${esc(text)}"/>`;
+    });
   });
   svg += '</svg>';
   box.innerHTML = svg;
+  attachChartTip(box);
+}
+
+function attachChartTip(box){
+  const tip = document.createElement('div');
+  tip.className = 'chart-tip';
+  box.appendChild(tip);
+  box.onpointermove = (e) => {
+    const hit = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!hit) { tip.classList.remove('show'); return; }
+    const rect = box.getBoundingClientRect();
+    tip.textContent = hit.getAttribute('data-tip');
+    tip.style.left = (e.clientX - rect.left) + 'px';
+    tip.style.top = (e.clientY - rect.top) + 'px';
+    tip.classList.add('show');
+  };
+  box.onpointerleave = () => tip.classList.remove('show');
 }
 
 function renderCharts(){
   renderLineChart($('clubChart'),
     [{ name: 'Total fan kedai', color: '#b23a2b', values: progression.club }],
     progression.labels, { area: true });
-  renderLineChart($('memberChart'), progression.members, progression.labels);
+  renderLineChart($('memberChart'), progression.members, progression.labels, { showName: true });
   $('memberLegend').innerHTML = progression.members.length
     ? progression.members.map(m => `<span><i style="background:${m.color}"></i>${esc(m.name)}</span>`).join('')
     : '';
 }
 
 function view(){
-  const q = Number($('quota').value.replace(/\D/g,''));
+  const q = Number($('quota').value.replace(/\D/g,'')) || DEFAULT_QUOTA;
   rows.forEach(r => r.diff = q && !r.off ? r.gain - q * r.days : null);
   [...rows].sort((a,b) => b.gain - a.gain).forEach((r,i) => r.no = i + 1);
   const s = $('search').value.toLowerCase();
