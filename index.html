@@ -100,14 +100,12 @@ footer,main>p{color:#8a6a3f}
 <main>
 <h1>🍜 Uma Don Udon House<small>Fan Tracker &middot; Dapur Mi Uma Don</small></h1>
 <div class="row">
-  <input id="key" type="password" placeholder="API key uma.moe">
-  <input id="cid" inputmode="numeric" placeholder="Circle ID Uma Don">
   <input id="quota" inputmode="numeric" placeholder="Kuota harian (opsional)">
   <select id="period"><option value="0">Bulan ini</option><option value="1">Bulan lalu</option></select>
   <button id="load">Muat data</button>
   <button id="csv">Export CSV</button>
 </div>
-<p id="msg">Isi API key dan Circle ID, lalu tekan Muat data.</p>
+<p id="msg">Memuat data dari server...</p>
 <div class="row" id="cards"></div>
 <div class="charts">
   <section class="chart">
@@ -131,11 +129,6 @@ footer,main>p{color:#8a6a3f}
 <p><small>Sumber data: uma.moe. Tracker tidak resmi &mdash; disajikan hangat seperti semangkuk udon.</small></p>
 </main>
 <script>
-// ========== ISI DI SINI ==========
-const API_KEY = 'uma_k_Lue0CxGq4QJul6CSFm0aJjEl05WAasGmsSIRNyjT5BvIbkr2';    // API key uma.moe
-const CIRCLE_ID = '366811495';  // angka Circle ID Uma Don
-// =================================
-
 const $ = id => document.getElementById(id);
 const store = {
   get(k){ try { return localStorage.getItem(k) || '' } catch { return '' } },
@@ -156,9 +149,7 @@ const PALETTE = ['#b23a2b','#2f5d3a','#c9822b','#3f6ea3','#8a4f9e','#5a8f3d','#c
 let rows = [], circle = null, sortKey = 'gain', dir = -1, request = 0;
 let progression = { labels: [], club: [], members: [] };
 
-['key','cid','quota'].forEach(id => $(id).value = store.get('umadon.' + id));
-if (API_KEY.trim()) { $('key').value = API_KEY.trim(); $('key').hidden = true; }
-if (CIRCLE_ID.trim()) { $('cid').value = CIRCLE_ID.trim(); $('cid').hidden = true; }
+['quota'].forEach(id => $(id).value = store.get('umadon.' + id));
 
 function parse(members){
   const list = members.map(m => {
@@ -300,35 +291,34 @@ function view(){
 }
 
 async function load(){
-  const key = $('key').value.trim();
-  const cid = ($('cid').value.match(/\d+/) || [''])[0];
-  if (!key || !cid) { $('msg').textContent = 'API key dan Circle ID wajib diisi.'; return; }
   const mine = ++request;
   const offset = Number($('period').value);
   // Jam JST = WIB + 2 jam. Hari lomba berakhir 00:00 JST (22:00 WIB),
   // jadi hari terakhir yang sudah final = tanggal JST sekarang - 1 hari.
   const lastClosed = new Date(Date.now() + 9 * 3600e3 - 86400e3);
   const d = new Date(Date.UTC(lastClosed.getUTCFullYear(), lastClosed.getUTCMonth() - offset, 1));
-  $('msg').textContent = 'Memuat...';
+  $('msg').textContent = 'Memuat data dari server...';
   try {
-    const res = await fetch(`https://uma.moe/api/v4/circles?circle_id=${cid}&year=${d.getUTCFullYear()}&month=${d.getUTCMonth()+1}`,
-      { headers: { 'X-API-Key': key } });
-    if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'API key ditolak.' : 'uma.moe membalas error ' + res.status);
-    const data = await res.json();
+    const res = await fetch(`/api/circle?year=${d.getUTCFullYear()}&month=${d.getUTCMonth()+1}`,
+      { headers: { Accept: 'application/json' } });
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (!res.ok) throw new Error(data?.error || `Server membalas error ${res.status}.`);
+    if (!data?.circle) throw new Error('Respons server tidak berisi data circle.');
     if (mine !== request) return;
-    if (!isUmaDon(data.circle?.name)) throw new Error(`Circle ID ini milik "${data.circle?.name}", bukan Uma Don.`);
+    if (!isUmaDon(data.circle.name)) throw new Error(`Circle ini milik "${data.circle.name}", bukan Uma Don.`);
     circle = data.circle;
     rows = parse(data.members || []);
     const cap = chartCap(data.members || [], d, lastClosed, offset);
     progression = computeProgression(data.members || [], cap);
-    ['key','cid','quota'].forEach(id => store.set('umadon.' + id, $(id).value.trim()));
+    store.set('umadon.quota', $('quota').value.trim());
     const t = circle.last_live_update || circle.last_updated;
     $('msg').textContent = `Periode ${d.getUTCMonth()+1}/${d.getUTCFullYear()} · data final sampai tanggal ${cap || '–'}. Data uma.moe diperbarui: ${t ? new Date(t).toLocaleString('id-ID') : 'tidak diketahui'}`;
   } catch (e) {
     if (mine !== request) return;
     rows = []; circle = null;
     progression = { labels: [], club: [], members: [] };
-    $('msg').textContent = 'Gagal: ' + e.message;
+    $('msg').textContent = 'Gagal memuat data: ' + (e.message || 'terjadi kesalahan.') + ' Coba lagi beberapa saat lagi.';
   }
   view();
   renderCharts();
@@ -351,9 +341,9 @@ $('csv').onclick = () => {
   a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(l => l.map(cell).join(',')).join('\n')], {type:'text/csv'}));
   a.download = 'uma-don-fans.csv'; a.click();
 };
-setInterval(() => { if (circle) load(); }, 5 * 60e3);
+setInterval(load, 5 * 60e3);
 renderCharts();
-if ($('key').value && $('cid').value) load();
+load();
 </script>
 </body>
 </html>
