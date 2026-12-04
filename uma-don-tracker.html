@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uma Don Udon House &middot; Fan Tracker</title>
+<style>
+:root{
+  --broth:#7a4a23;--broth-dark:#41260f;--nori:#2f5d3a;--scallion:#6fae4b;
+  --lantern:#b23a2b;--wheat:#f8edcf;--wheat-2:#efe0bd;--line:#d8c39a;--ink:#2b2018;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;padding:24px 16px;min-height:100vh;color:var(--ink);
+  font:14px/1.5 "Segoe UI",system-ui,sans-serif;
+  background:
+    radial-gradient(circle at 12% 6%,rgba(178,58,43,.28),transparent 42%),
+    radial-gradient(circle at 88% 0%,rgba(224,177,102,.22),transparent 40%),
+    repeating-linear-gradient(90deg,#33200f 0 44px,#3a2513 44px 88px);
+  background-attachment:fixed;
+}
+main{
+  max-width:900px;margin:auto;position:relative;
+  padding:22px 24px 26px;border-radius:18px;
+  background:linear-gradient(180deg,var(--wheat),var(--wheat-2));
+  border:1px solid #c9ad7a;
+  box-shadow:0 22px 45px rgba(0,0,0,.4),inset 0 0 0 6px rgba(255,255,255,.4);
+}
+main::before{
+  content:"";position:absolute;inset:10px;pointer-events:none;
+  border:1px dashed rgba(122,74,35,.35);border-radius:12px;
+}
+h1{
+  font-family:"Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  font-size:27px;letter-spacing:.5px;margin:0 0 6px;
+  color:var(--broth-dark);padding-bottom:10px;
+  border-bottom:3px double var(--line);
+}
+h1 small{display:block;margin-top:4px;font-size:12px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:#8a6a3f;font-family:system-ui,sans-serif}
+input,select,button{
+  padding:9px 11px;border-radius:10px;font:inherit;
+  border:1px solid var(--line);background:#fffaf0;color:var(--ink);
+}
+input:focus,select:focus{outline:2px solid var(--scallion);outline-offset:1px}
+[hidden]{display:none!important}
+button{
+  cursor:pointer;font-weight:700;letter-spacing:.3px;color:#fff5e8;
+  background:linear-gradient(180deg,#c9553f,var(--lantern));
+  border:1px solid #8f2a1f;box-shadow:0 3px 0 #7d241a;
+}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #7d241a}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.card{
+  flex:1;min-width:140px;padding:12px 14px;border-radius:12px;
+  background:#fffdf6;border:1px solid #e0cc9e;border-top:4px solid var(--broth);
+  box-shadow:0 4px 10px rgba(74,44,20,.1);
+  color:#8a6a3f;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+}
+.card b{display:block;margin-top:4px;font-size:22px;letter-spacing:0;text-transform:none;color:var(--broth-dark)}
+.wrap{overflow-x:auto;border-radius:12px;border:1px solid #e0cc9e;background:#fffdf6}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:9px 10px;border-bottom:1px solid #ecdcba;text-align:right}
+th{
+  cursor:pointer;color:#fff5e8;background:var(--broth);
+  font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+}
+th:hover{background:#8a5529}
+tbody tr:nth-child(even){background:#fbf3e0}
+tbody tr:hover{background:#f4e7c6}
+td:nth-child(2),th:nth-child(2){text-align:left;font-weight:600}
+.bad{color:#b0342a;font-weight:700}
+.good{color:#3d7a33;font-weight:700}
+.off{opacity:.45}
+.charts{display:grid;gap:14px;margin:18px 0}
+.chart{
+  background:#fffdf6;border:1px solid #e0cc9e;border-radius:12px;
+  padding:14px 16px;box-shadow:0 4px 10px rgba(74,44,20,.08);
+}
+.chart h2{
+  display:flex;align-items:center;gap:8px;margin:0;
+  font-family:"Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  font-size:16px;color:var(--broth-dark);
+}
+.chart h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--lantern);box-shadow:0 0 0 3px rgba(178,58,43,.15)}
+.chart .hint{margin:4px 0 10px;font-size:12px;color:#8a6a3f}
+.chart-box svg{display:block;width:100%;height:auto}
+.empty{margin:0;padding:26px;text-align:center;color:#a98a58;font-size:13px;border:1px dashed #e0cc9e;border-radius:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:#6b5233}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#msg{
+  color:#7a5a34;background:#fff7e4;font-size:13px;
+  border-left:4px solid var(--scallion);border-radius:8px;padding:8px 12px;
+}
+footer,main>p{color:#8a6a3f}
+</style>
+</head>
+<body>
+<main>
+<h1>🍜 Uma Don Udon House<small>Fan Tracker &middot; Dapur Mi Uma Don</small></h1>
+<div class="row">
+  <input id="key" type="password" placeholder="API key uma.moe">
+  <input id="cid" inputmode="numeric" placeholder="Circle ID Uma Don">
+  <input id="quota" inputmode="numeric" placeholder="Kuota harian (opsional)">
+  <select id="period"><option value="0">Bulan ini</option><option value="1">Bulan lalu</option></select>
+  <button id="load">Muat data</button>
+  <button id="csv">Export CSV</button>
+</div>
+<p id="msg">Isi API key dan Circle ID, lalu tekan Muat data.</p>
+<div class="row" id="cards"></div>
+<div class="charts">
+  <section class="chart">
+    <h2>Progres Bulanan Kedai</h2>
+    <p class="hint">Pertambahan fan kedai per tanggal, dihitung dari awal bulan.</p>
+    <div class="chart-box" id="clubChart"></div>
+  </section>
+  <section class="chart">
+    <h2>Progres Bulanan Anggota</h2>
+    <p class="hint">Pertambahan fan semua anggota per tanggal pada bulan berjalan.</p>
+    <div class="chart-box" id="memberChart"></div>
+    <div class="legend" id="memberLegend"></div>
+  </section>
+</div>
+<input id="search" placeholder="Cari kru dapur">
+<div class="wrap"><table><thead><tr>
+  <th data-k="no">#</th><th data-k="name">Trainer</th><th data-k="total">Total fans</th>
+  <th data-k="gain">Gain bulan</th><th data-k="last">Gain terakhir</th>
+  <th data-k="avg">Rata-rata/hari</th><th data-k="diff">vs Kuota</th>
+</tr></thead><tbody id="body"></tbody></table></div>
+<p><small>Sumber data: uma.moe. Tracker tidak resmi &mdash; disajikan hangat seperti semangkuk udon.</small></p>
+</main>
+<script>
+// ========== ISI DI SINI ==========
+const API_KEY = 'uma_k_Lue0CxGq4QJul6CSFm0aJjEl05WAasGmsSIRNyjT5BvIbkr2';    // API key uma.moe
+const CIRCLE_ID = '366811495';  // angka Circle ID Uma Don
+// =================================
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k) || '' } catch { return '' } },
+  set(k,v){ try { localStorage.setItem(k,v) } catch {} }
+};
+const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('id-ID');
+const fmtShort = n => {
+  if (n == null) return '–';
+  const a = Math.abs(n), s = x => x.toFixed(1).replace('.', ',');
+  if (a >= 1e9) return s(n / 1e9) + 'M';
+  if (a >= 1e6) return s(n / 1e6) + 'jt';
+  if (a >= 1e3) return s(n / 1e3) + 'rb';
+  return Math.round(n).toLocaleString('id-ID');
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const isUmaDon = n => String(n).normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'') === 'umadon';
+const PALETTE = ['#b23a2b','#2f5d3a','#c9822b','#3f6ea3','#8a4f9e','#5a8f3d','#c0642b','#4a7d7a'];
+let rows = [], circle = null, sortKey = 'gain', dir = -1, request = 0;
+let progression = { labels: [], club: [], members: [] };
+
+['key','cid','quota'].forEach(id => $(id).value = store.get('umadon.' + id));
+if (API_KEY.trim()) { $('key').value = API_KEY.trim(); $('key').hidden = true; }
+if (CIRCLE_ID.trim()) { $('cid').value = CIRCLE_ID.trim(); $('cid').hidden = true; }
+
+function parse(members){
+  const list = members.map(m => {
+    const pts = (m.daily_fans || []).map((v,i) => [i,v]).filter(p => p[1] > 0);
+    return { m, pts };
+  }).filter(x => x.pts.length);
+  const newest = Math.max(0, ...list.map(x => x.pts.at(-1)[0]));
+  return list.map(({m,pts}) => {
+    const first = pts[0], end = pts.at(-1), prev = pts.at(-2);
+    const days = end[0] - first[0], gain = end[1] - first[1];
+    return {
+      name: m.trainer_name || String(m.viewer_id), id: m.viewer_id,
+      total: end[1], gain, days,
+      last: prev ? end[1] - prev[1] : null,
+      avg: days ? gain / days : null,
+      off: end[0] < newest
+    };
+  });
+}
+
+function maxFinalizedIndex(members){
+  let max = 0;
+  (members || []).forEach(m => {
+    const a = Array.isArray(m.daily_fans) ? m.daily_fans : [];
+    for (let i = a.length - 1; i >= 0; i--) {
+      if (typeof a[i] === 'number' && a[i] > 0) { max = Math.max(max, i); break; }
+    }
+  });
+  return max;
+}
+
+function chartCap(members, monthDate, lastClosed, offset){
+  const dataMax = maxFinalizedIndex(members);
+  const days = new Date(Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth() + 1, 0)).getUTCDate();
+  const timeCap = offset > 0 ? days : lastClosed.getUTCDate();
+  return Math.max(0, Math.min(dataMax, timeCap));
+}
+
+function computeProgression(members, cap){
+  const list = (members || []).map(m => {
+    const arr = Array.isArray(m.daily_fans) ? m.daily_fans : [];
+    let base = 0;
+    for (const v of arr) { if (typeof v === 'number' && v > 0) { base = v; break; } }
+    return { name: m.trainer_name || String(m.viewer_id), arr, base };
+  }).filter(m => m.arr.length);
+  if (!list.length || cap < 1) return { labels: [], club: [], members: [] };
+  list.forEach(m => {
+    let prev = m.base;
+    const vals = [];
+    for (let i = 0; i <= cap; i++) {
+      const v = m.arr[i];
+      if (typeof v === 'number' && v > prev) prev = v;
+      if (i >= 1) vals.push(Math.max(0, prev - m.base));
+    }
+    m.values = vals;
+    m.gain = vals[vals.length - 1] ?? 0;
+  });
+  const club = Array.from({ length: cap }, (_, i) => list.reduce((sum, m) => sum + (m.values[i] || 0), 0));
+  const seriesMembers = [...list].sort((a, b) => b.gain - a.gain)
+    .map((m, i) => ({ name: m.name, color: PALETTE[i % PALETTE.length], values: m.values }));
+  return { labels: Array.from({ length: cap }, (_, i) => i + 1), club, members: seriesMembers };
+}
+
+function renderLineChart(box, series, labels, { area = false } = {}){
+  const n = Math.max(0, ...series.map(s => s.values.length));
+  const all = series.flatMap(s => s.values).filter(v => typeof v === 'number');
+  if (!n || !all.length) { box.innerHTML = '<p class="empty">Belum ada data untuk digambar.</p>'; return; }
+  const W = 720, H = 260, padL = 64, padR = 18, padT = 16, padB = 34;
+  let min = Math.min(...all), max = Math.max(...all);
+  if (min === max) { const b = Math.abs(min) || 1; min -= b * 0.05; max += b * 0.05; }
+  const span = max - min; min -= span * 0.06; max += span * 0.06;
+  const x = i => padL + (n <= 1 ? 0 : (i / (n - 1)) * (W - padL - padR));
+  const y = v => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
+  const linePath = s => s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik progres">`;
+  if (area) {
+    svg += '<defs><linearGradient id="clubArea" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#b23a2b" stop-opacity=".30"/>' +
+      '<stop offset="100%" stop-color="#b23a2b" stop-opacity="0"/></linearGradient></defs>';
+  }
+  const gridH = H - padT - padB;
+  for (let t = 0; t <= 4; t++) {
+    const gy = padT + (gridH * t) / 4;
+    const val = max - ((max - min) * t) / 4;
+    svg += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="#e6d5ae" stroke-width="1"/>`;
+    svg += `<text x="${padL - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8a6a3f">${fmtShort(val)}</text>`;
+  }
+  const step = Math.max(1, Math.ceil((n - 1) / 6));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${x(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#8a6a3f">${labels[i] ?? i + 1}</text>`;
+  }
+  if (area && series[0]) {
+    const s = series[0];
+    const first = x(0).toFixed(1), last = x(s.values.length - 1).toFixed(1);
+    svg += `<path d="M${first},${(H - padB).toFixed(1)} ${linePath(s).replace(/^M/, 'L')} L${last},${(H - padB).toFixed(1)} Z" fill="url(#clubArea)" stroke="none"/>`;
+  }
+  const weight = series.length > 12 ? 1.3 : series.length > 6 ? 1.8 : 2.4;
+  series.forEach(s => {
+    svg += `<path d="${linePath(s)}" fill="none" stroke="${s.color}" stroke-width="${weight}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const lx = x(s.values.length - 1), ly = y(s.values[s.values.length - 1]);
+    svg += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${series.length > 12 ? 2.2 : 3.2}" fill="${s.color}" stroke="#fffdf6" stroke-width="1.5"/>`;
+  });
+  svg += '</svg>';
+  box.innerHTML = svg;
+}
+
+function renderCharts(){
+  renderLineChart($('clubChart'),
+    [{ name: 'Total fan kedai', color: '#b23a2b', values: progression.club }],
+    progression.labels, { area: true });
+  renderLineChart($('memberChart'), progression.members, progression.labels);
+  $('memberLegend').innerHTML = progression.members.length
+    ? progression.members.map(m => `<span><i style="background:${m.color}"></i>${esc(m.name)}</span>`).join('')
+    : '';
+}
+
+function view(){
+  const q = Number($('quota').value.replace(/\D/g,''));
+  rows.forEach(r => r.diff = q && !r.off ? r.gain - q * r.days : null);
+  [...rows].sort((a,b) => b.gain - a.gain).forEach((r,i) => r.no = i + 1);
+  const s = $('search').value.toLowerCase();
+  const shown = rows.filter(r => r.name.toLowerCase().includes(s)).sort((a,b) =>
+    sortKey === 'name' ? dir * a.name.localeCompare(b.name)
+                       : dir * ((a[sortKey] ?? -Infinity) - (b[sortKey] ?? -Infinity)));
+  $('body').innerHTML = shown.map(r => `<tr class="${r.off ? 'off' : ''}">
+    <td>${r.no}</td><td>${esc(r.name)}${r.off ? ' (keluar / belum update)' : ''}</td>
+    <td>${fmt(r.total)}</td><td>${fmt(r.gain)}</td><td>${fmt(r.last)}</td><td>${fmt(r.avg)}</td>
+    <td class="${r.diff < 0 ? 'bad' : 'good'}">${fmt(r.diff)}</td></tr>`).join('');
+  if (!circle) { $('cards').innerHTML = ''; return; }
+  const active = rows.filter(r => !r.off);
+  const card = (t,v) => `<div class="card">${t}<b>${v}</b></div>`;
+  $('cards').innerHTML =
+    card('Kedai', esc(circle.name)) +
+    card('Anggota', fmt(circle.member_count)) +
+    card('Poin bulanan', fmt(circle.monthly_point)) +
+    card('Poin live', fmt(circle.live_points)) +
+    card('Peringkat', circle.monthly_rank ? '#' + fmt(circle.monthly_rank) : '–') +
+    card('Di bawah kuota', q ? active.filter(r => r.diff < 0).length : '–');
+}
+
+async function load(){
+  const key = $('key').value.trim();
+  const cid = ($('cid').value.match(/\d+/) || [''])[0];
+  if (!key || !cid) { $('msg').textContent = 'API key dan Circle ID wajib diisi.'; return; }
+  const mine = ++request;
+  const offset = Number($('period').value);
+  // Jam JST = WIB + 2 jam. Hari lomba berakhir 00:00 JST (22:00 WIB),
+  // jadi hari terakhir yang sudah final = tanggal JST sekarang - 1 hari.
+  const lastClosed = new Date(Date.now() + 9 * 3600e3 - 86400e3);
+  const d = new Date(Date.UTC(lastClosed.getUTCFullYear(), lastClosed.getUTCMonth() - offset, 1));
+  $('msg').textContent = 'Memuat...';
+  try {
+    const res = await fetch(`https://uma.moe/api/v4/circles?circle_id=${cid}&year=${d.getUTCFullYear()}&month=${d.getUTCMonth()+1}`,
+      { headers: { 'X-API-Key': key } });
+    if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'API key ditolak.' : 'uma.moe membalas error ' + res.status);
+    const data = await res.json();
+    if (mine !== request) return;
+    if (!isUmaDon(data.circle?.name)) throw new Error(`Circle ID ini milik "${data.circle?.name}", bukan Uma Don.`);
+    circle = data.circle;
+    rows = parse(data.members || []);
+    const cap = chartCap(data.members || [], d, lastClosed, offset);
+    progression = computeProgression(data.members || [], cap);
+    ['key','cid','quota'].forEach(id => store.set('umadon.' + id, $(id).value.trim()));
+    const t = circle.last_live_update || circle.last_updated;
+    $('msg').textContent = `Periode ${d.getUTCMonth()+1}/${d.getUTCFullYear()} · data final sampai tanggal ${cap || '–'}. Data uma.moe diperbarui: ${t ? new Date(t).toLocaleString('id-ID') : 'tidak diketahui'}`;
+  } catch (e) {
+    if (mine !== request) return;
+    rows = []; circle = null;
+    progression = { labels: [], club: [], members: [] };
+    $('msg').textContent = 'Gagal: ' + e.message;
+  }
+  view();
+  renderCharts();
+}
+
+$('load').onclick = load;
+$('period').onchange = load;
+$('search').oninput = view;
+$('quota').oninput = () => { store.set('umadon.quota', $('quota').value); view(); };
+document.querySelectorAll('th').forEach(th => th.onclick = () => {
+  dir = sortKey === th.dataset.k ? -dir : (['name','no'].includes(th.dataset.k) ? 1 : -1);
+  sortKey = th.dataset.k; view();
+});
+$('csv').onclick = () => {
+  if (!rows.length) return;
+  const cell = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g,'""')}"`; };
+  const out = [['trainer','id','total','gain_bulan','gain_terakhir','rata_rata','vs_kuota'],
+    ...rows.map(r => [r.name, r.id, r.total, r.gain, r.last, r.avg && Math.round(r.avg), r.diff])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(l => l.map(cell).join(',')).join('\n')], {type:'text/csv'}));
+  a.download = 'uma-don-fans.csv'; a.click();
+};
+setInterval(() => { if (circle) load(); }, 5 * 60e3);
+renderCharts();
+if ($('key').value && $('cid').value) load();
+</script>
+</body>
+</html>
